@@ -1,4 +1,4 @@
-import type { MapDefinition } from './types'
+import type { MapDefinition, TileSource } from './types'
 
 const TILES = 'https://uploads.dzbot.de/map-tiles'
 
@@ -15,6 +15,18 @@ export const MAPS: readonly MapDefinition[] = [
 
 export function findMap(id: string): MapDefinition | undefined {
   return MAPS.find((map) => map.id === id || map.mission === id)
+}
+
+/** Edge length in metres of the terrain a source shows; its tiles may cover a blank rim beyond it. */
+export function terrainSize(source: Pick<TileSource, 'url' | 'size' | 'terrain'>): number {
+  return Math.min(source.size, source.terrain ?? MAPS.find((map) => map.tiles.url === source.url)?.worldSize ?? source.size)
+}
+
+/** The CSS `clip-path` that hides the rim north and east of the terrain. */
+export function rimClip(rim: number): string {
+  // one pixel more: scaled tiles blend the terrain's edge with the rim
+  const inset = rim > 0 ? Math.ceil(rim) + 1 : 0
+  return inset ? `inset(${inset}px ${inset}px 0 0)` : ''
 }
 
 export function tileUrl(template: string, type: string, z: number, x: number, y: number): string {

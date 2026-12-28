@@ -16,6 +16,8 @@ export interface TileSource {
   url: string
   /** Edge length in metres that the whole tile pyramid covers. */
   size: number
+  /** Edge length in metres of the terrain, from the south-west corner; what the tiles show beyond it is cut off. Default: a built-in map's own terrain, else `size`. */
+  terrain?: number
   /** Deepest zoom level that has tiles. */
   maxZoom: number
   /** Tile types the source offers; the first is the default. */

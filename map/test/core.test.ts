@@ -4,7 +4,7 @@ import { insertAtBestPosition } from '../src/draw'
 import type { DzMap } from '../src/DzMap'
 import { embedUrl, parseEmbed, parsePin } from '../src/embed'
 import { geoJsonFeatures } from '../src/geojson'
-import { findMap, MAPS, tileUrl } from '../src/maps'
+import { findMap, MAPS, rimClip, terrainSize, tileUrl } from '../src/maps'
 import { DEFAULT_THRESHOLDS, placeFeatures } from '../src/places'
 import { builtInProvider, parseCoordinate } from '../src/search'
 import { formatDistance, formatDuration, pathLength, sprintSeconds, VANILLA_STAMINA } from '../src/travel'
@@ -17,6 +17,18 @@ describe('maps', () => {
     expect(findMap('dayzOffline.enoch')?.id).toBe('livonia')
     expect(findMap('atlantis')).toBeUndefined()
     expect(MAPS.map((m) => m.id)).toEqual(['nasdara', 'chernarus', 'livonia', 'sakhal'])
+  })
+
+  it('knows the terrain inside a tile pyramid', () => {
+    const chernarus = findMap('chernarus')!
+    expect(terrainSize(chernarus.tiles)).toBe(15360)
+    expect(terrainSize({ url: 'https://t/{z}', size: 9000 })).toBe(9000)
+    expect(terrainSize({ url: 'https://t/{z}', size: 9000, terrain: 8192 })).toBe(8192)
+  })
+
+  it('cuts off the rim only where there is one', () => {
+    expect(rimClip(0)).toBe('')
+    expect(rimClip(9.1)).toBe('inset(11px 11px 0 0)')
   })
 
   it('fills a tile template', () => {

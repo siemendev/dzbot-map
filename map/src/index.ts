@@ -20,7 +20,7 @@ export { Draw, PolygonEditor, insertAtBestPosition, type PolygonEditorOptions } 
 export { parseCoordinate } from './search'
 export { formatCoordinate } from './coordinates'
 export { sprintSeconds, pathLength, formatDistance, formatDuration, VANILLA_STAMINA } from './travel'
-export { MAPS, findMap, tileUrl } from './maps'
+export { MAPS, findMap, terrainSize, tileUrl } from './maps'
 export { placeFeatures, fetchPlaceNames, DEFAULT_THRESHOLDS, type PlaceNamesResponse, type Thresholds } from './places'
 export { cssColor } from './style'
 export type * from './types'

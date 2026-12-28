@@ -3,7 +3,7 @@ import { Controls } from './controls'
 import { Emitter } from './emitter'
 import { strings, type Strings } from './i18n'
 import { geoJsonFeatures, type GeoJson } from './geojson'
-import { findMap } from './maps'
+import { findMap, terrainSize } from './maps'
 import { MapObject, ObjectLayer } from './objects'
 import { Draw } from './draw'
 import { Ruler } from './ruler'
@@ -165,7 +165,7 @@ export class DzMap extends Emitter<MapEvents> {
     this.attribution = (options as { [NESTED]?: boolean })[NESTED] ? null : new Attribution(element)
     this.controls = new Controls(this, controlRoot)
 
-    this.baseTiles = new TileLayer({ url: this.source.url, maxZoom: this.source.maxZoom, type: this.type })
+    this.baseTiles = new TileLayer({ url: this.source.url, maxZoom: this.source.maxZoom, type: this.type, terrain: terrainSize(this.source) })
     this.baseTiles.onAdd(this)
     this.placeLayer.onAdd(this)
 
@@ -189,11 +189,11 @@ export class DzMap extends Emitter<MapEvents> {
     const definition = typeof map === 'string' ? findMap(map) : null
     if (typeof map === 'string' && !definition) throw new Error(`DzMap: unknown map "${map}"`)
     const next = definition ? definition.tiles : (map as TileSource)
-    if (next.url === this.source.url && next.size === this.source.size && next.maxZoom === this.source.maxZoom && next.types?.join() === this.source.types?.join()) return
+    if (next.url === this.source.url && next.size === this.source.size && next.terrain === this.source.terrain && next.maxZoom === this.source.maxZoom && next.types?.join() === this.source.types?.join()) return
     this.definition = definition ?? null
     this.source = next
     if (!this.tileTypes().includes(this.type)) this.type = this.tileTypes()[0]
-    this.baseTiles.setOptions({ url: this.source.url, maxZoom: this.source.maxZoom, type: this.type })
+    this.baseTiles.setOptions({ url: this.source.url, maxZoom: this.source.maxZoom, type: this.type, terrain: terrainSize(this.source) })
     if (this.options.placeNames === true) this.setPlaceNames(true)
     this.setViewState(this.clamp(this.view))
     this.emit('mapchange', { map: definition?.id ?? next.url })
@@ -602,13 +602,15 @@ export class DzMap extends Emitter<MapEvents> {
 
   private viewOn(center: WorldPoint, target: number | 'cover'): ViewState {
     const { width, height } = this.size
-    const zoom = this.clampZoom(target === 'cover' ? Math.log2(Math.max(width, height, 1) / 256) : target)
+    const terrain = terrainSize(this.source)
+    const zoom = this.clampZoom(target === 'cover' ? Math.log2((Math.max(width, height, 1) / 256) * (this.source.size / terrain)) : target)
     const scale = this.scale(zoom)
     const offsetX = center[0] * scale - width / 2
     const offsetY = (this.source.size - center[1]) * scale - height / 2
     if (target !== 'cover') return { zoom, offsetX, offsetY }
     const world = 256 * Math.pow(2, zoom)
-    return { zoom, offsetX: Math.min(Math.max(0, offsetX), world - width), offsetY: Math.min(Math.max(0, offsetY), world - height) }
+    const land = terrain * scale
+    return { zoom, offsetX: Math.min(Math.max(0, offsetX), land - width), offsetY: Math.min(Math.max(world - land, offsetY), world - height) }
   }
 
   private zoomed(view: ViewState, target: number, [ax, ay]: ScreenPoint): ViewState {

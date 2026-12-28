@@ -1,5 +1,5 @@
 import type { DzMap, Layer } from './DzMap'
-import { tileUrl } from './maps'
+import { rimClip, tileUrl } from './maps'
 import { cachedTile, storeTile } from './tileCache'
 import type { Frame } from './types'
 
@@ -40,6 +40,8 @@ export interface TileLayerOptions {
   url: string
   maxZoom: number
   type?: string
+  /** Edge length in metres of the terrain; tiles are cut off beyond it. */
+  terrain?: number
   /** Whether a tile exists; tiles it rejects are never requested. */
   has?: (z: number, x: number, y: number) => boolean
   /** Covers tiles still loading with the level below. Off for transparent overlays, where it would show twice. */
@@ -117,6 +119,7 @@ export class TileLayer implements Layer {
     world.style.top = `${-Math.round(frame.offsetY)}px`
     world.style.width = `${worldSize}px`
     world.style.height = `${worldSize}px`
+    world.style.clipPath = rimClip((frame.size - (this.options.terrain ?? frame.size)) * frame.scale)
 
     const wanted = new Map<string, { box: Placement; layer: number }>()
     if (backdrop && tileZoom > 1) {

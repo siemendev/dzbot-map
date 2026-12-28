@@ -1,5 +1,5 @@
 import type { DzMap } from './DzMap'
-import { tileUrl } from './maps'
+import { terrainSize, tileUrl } from './maps'
 
 const TILE = 256
 // The thumbnail shows a few zoom levels further out than the map, so it reads as the same area at a glance
@@ -60,6 +60,9 @@ export function tileTypeControl(map: DzMap, parent: HTMLElement): () => void {
     drawn = key
 
     const count = Math.pow(2, level)
+    const land = (terrainSize(source) / source.size) * count * TILE
+    const rim = count * TILE - land
+    preview.style.clipPath = rim > 0 ? `inset(${Math.max(0, rim - top)}px ${Math.max(0, left + width - land)}px 0 0)` : ''
     const col = Math.floor(left / TILE)
     const row = Math.floor(top / TILE)
     images.forEach((image, index) => {
