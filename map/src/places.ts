@@ -1,4 +1,4 @@
-import { readLicense } from './license'
+import { readLicense, readRefusal, type KeyProblem } from './license'
 import type { PlaceName } from './types'
 import type { PlaceFeature } from './vector'
 
@@ -44,8 +44,18 @@ export function placeFeatures(places: readonly PlaceName[], thresholds: Threshol
     })
 }
 
+/** The map service wants a valid key for the place names. */
+export class KeyRefused extends Error {
+  constructor(readonly problem: KeyProblem) {
+    super(problem.message)
+    this.name = 'KeyRefused'
+  }
+}
+
 export async function fetchPlaceNames(apiUrl: string, mapId: string, signal?: AbortSignal, apiKey?: string): Promise<PlaceNamesResponse> {
   const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/public/map/${encodeURIComponent(mapId)}/places${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`, { signal })
+  const refusal = response.ok ? null : await readRefusal(response)
+  if (refusal) throw new KeyRefused(refusal)
   if (!response.ok) throw new Error(`Place names for ${mapId}: HTTP ${response.status}`)
   readLicense(response)
   return (await response.json()) as PlaceNamesResponse

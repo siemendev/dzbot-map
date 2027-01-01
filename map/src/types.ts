@@ -1,3 +1,4 @@
+import type { KeyProblem } from './license'
 import type { Feature } from './vector'
 
 /** A spot in the world in metres: `[x, z]` — x grows east, z grows north, origin in the south-west corner. */
@@ -187,6 +188,8 @@ export interface Tool {
 }
 
 export interface MapEvents {
+  /** The map tells its visitors about its key: a reminder, or with `refused` that it does not show without a valid one. */
+  keyproblem: KeyProblem
   click: PointerEventData
   dblclick: PointerEventData
   /** Right click with a mouse, long press on touch. */

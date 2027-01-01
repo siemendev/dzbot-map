@@ -2,6 +2,8 @@
 // that embeds the map; without Cache Storage (plain http, private modes), CORS on the tile host or a CSP that
 // allows the request, tiles load by their URL as before.
 
+import { readRefusal, type KeyProblem } from './license'
+
 const CACHE_NAME = 'dzmap-tiles-v1'
 const MAX_TILES = 30000
 const TRIM_EVERY = 2000
@@ -11,6 +13,7 @@ let store: Promise<Cache | null> | undefined
 const sources = new Map<string, Promise<boolean>>()
 const pending = new Map<string, Promise<Blob | null>>()
 const stored = new Set<string>()
+const refusalListeners = new Set<(problem: KeyProblem) => void>()
 let putsSinceTrim = TRIM_EVERY
 
 function open(): Promise<Cache | null> {
@@ -37,7 +40,11 @@ function fetchAndStore(url: string, cache: Cache): Promise<Blob | null> {
   if (!request) {
     request = (async () => {
       const response = await fetch(url, { mode: 'cors', credentials: 'omit' })
-      if (!response.ok) return null
+      if (!response.ok) {
+        const refusal = await readRefusal(response)
+        if (refusal) for (const listener of refusalListeners) listener(refusal)
+        return null
+      }
       const blob = await response.clone().blob()
       await cache.put(url, response)
       stored.add(url)
@@ -66,6 +73,12 @@ async function fetchFrom(source: string, url: string, cache: Cache): Promise<Blo
   }
   if (!(await probe)) return null
   return fetchAndStore(url, cache).catch(() => null)
+}
+
+/** Calls `listener` when the tile host refuses a tile for its key; returns how to stop listening. */
+export function onTileRefusal(listener: (problem: KeyProblem) => void): () => void {
+  refusalListeners.add(listener)
+  return () => refusalListeners.delete(listener)
 }
 
 /** The tile's image data from the cache, fetched and stored on a miss; null when it must load by its URL. */

@@ -1,5 +1,5 @@
 import { DzMap } from './DzMap'
-import { websiteKey } from './license'
+import { setOwnSite, websiteKey } from './license'
 import type { ControlsOptions, DzMapOptions, Locale, WorldPoint } from './types'
 
 const CONTROL_NAMES = ['zoom', 'fullscreen', 'placeNames', 'tileType'] as const
@@ -86,6 +86,8 @@ export function embedUrl(options: Partial<EmbedOptions>, base = 'https://map.dzb
 
 /** The map of an embed page, configured by its URL. */
 export function mountEmbed(element: HTMLElement, search: string, defaults: Partial<DzMapOptions> = {}): DzMap {
+  // The embed sits on dzbot.de, the page around it does not
+  setOwnSite(false)
   const options = parseEmbed(search)
   const fitToContent = options.fit && (options.pins.length > 0 || options.data !== undefined)
   const map = new DzMap(element, {

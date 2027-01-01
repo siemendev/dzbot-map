@@ -44,6 +44,14 @@ const CSS = `
 .dzmap-eyebrow{color:var(--dzmap-accent,#f26522);font:500 10px/1.4 var(--dzmap-mono,ui-monospace,monospace);letter-spacing:.16em;text-transform:uppercase}
 .dzmap-ruler-total,.dzmap-tool-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:4px;font-size:17px;font-weight:600;line-height:1.35}
 .dzmap-ruler-total .dzmap-muted,.dzmap-tool-total .dzmap-muted{font-weight:400}
+.dzmap-key-notice,.dzmap-key-lock{position:absolute;z-index:30;box-sizing:border-box;color:#f4f4f5;font-size:13px;line-height:1.45;user-select:text;-webkit-user-select:text;touch-action:auto}
+.dzmap-key-notice{top:0;left:0;right:0;display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid #b45309;background:rgba(41,28,8,.96)}
+.dzmap-key-notice>div{flex:1;min-width:0;padding:4px 0}
+.dzmap-key-lock{inset:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;background:#18181b;text-align:center}
+.dzmap-key-lock>div{display:grid;gap:6px;max-width:420px}
+.dzmap-key-lock strong{font-size:16px}
+.dzmap-key-notice a,.dzmap-key-lock a{color:#fbbf24;text-decoration:underline}
+[data-dzmap-key-notice] .dzmap-controls{top:var(--dzmap-key-notice-height,0px)}
 .dzmap-icon-button{display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:var(--dzmap-radius,6px);background:none;color:var(--dzmap-muted,#a1a1aa);cursor:pointer}
 .dzmap-icon-button:hover{color:var(--dzmap-text,#e7e7ea)}
 .dzmap-icon-button svg{width:15px;height:15px}

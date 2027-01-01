@@ -3,14 +3,16 @@ import { Controls } from './controls'
 import { Emitter } from './emitter'
 import { strings, type Strings } from './i18n'
 import { geoJsonFeatures, type GeoJson } from './geojson'
-import { checkKey, websiteKey } from './license'
+import { keyNotice } from './keyNotice'
+import { checkKey, needsKey, websiteKey, type KeyProblem } from './license'
 import { findMap, terrainSize } from './maps'
 import { MapObject, ObjectLayer } from './objects'
 import { Draw } from './draw'
 import { Ruler } from './ruler'
 import { CircleTool } from './circle'
-import { fetchPlaceNames, placeFeatures } from './places'
+import { fetchPlaceNames, KeyRefused, placeFeatures } from './places'
 import { injectStyles } from './style'
+import { onTileRefusal } from './tileCache'
 import { TileLayer } from './tiles'
 import type {
   ControlsOptions,
@@ -115,6 +117,9 @@ export class DzMap extends Emitter<MapEvents> {
   private destroyed = false
   private cleanups: Array<() => void> = []
   private placeAbort: AbortController | null = null
+  private keyProblem: KeyProblem | null = null
+  private keyElement: HTMLElement | null = null
+  private keyChecked = false
   private objectLayer: ObjectLayer | null = null
   private tool: Tool | null = null
   private rulerTool: Ruler | null = null
@@ -177,7 +182,7 @@ export class DzMap extends Emitter<MapEvents> {
     this.setPlaceNames(options.placeNames ?? false)
     this.bindInput()
     this.requestRender()
-    if (this.options.apiKey && this.definition) void checkKey(this.options.apiUrl ?? DEFAULT_API_URL, this.options.apiKey)
+    this.checkKey()
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -199,6 +204,7 @@ export class DzMap extends Emitter<MapEvents> {
     if (this.options.placeNames === true) this.setPlaceNames(true)
     this.setViewState(this.clamp(this.view))
     this.emit('mapchange', { map: definition?.id ?? next.url })
+    this.checkKey()
   }
 
   getSize(): number {
@@ -422,8 +428,46 @@ export class DzMap extends Emitter<MapEvents> {
         if (!abort.signal.aborted) this.placeLayer.setFeatures(placeFeatures(response.places, response.thresholds))
       })
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) console.warn('DzMap: place names unavailable', error)
+        if (abort.signal.aborted) return
+        if (error instanceof KeyRefused) this.showKeyProblem(error.problem)
+        else console.warn('DzMap: place names unavailable', error)
       })
+  }
+
+  private checkKey(): void {
+    if (this.keyChecked || (this.options as { [NESTED]?: boolean })[NESTED] || !needsKey(this.source.url)) return
+    this.keyChecked = true
+    this.cleanups.push(onTileRefusal((problem) => this.showKeyProblem(problem)))
+    void checkKey(this.options.apiUrl ?? DEFAULT_API_URL, this.options.apiKey).then((problem) => {
+      if (problem) this.showKeyProblem(problem)
+    })
+  }
+
+  private showKeyProblem(problem: KeyProblem): void {
+    if (this.destroyed || this.keyProblem?.refused || (this.keyProblem && !problem.refused) || !needsKey(this.source.url)) return
+    this.keyProblem = problem
+    this.keyElement?.remove()
+    const element = keyNotice(this.container.ownerDocument, problem, this.strings, this.options.locale, () => this.hideKeyNotice())
+    this.keyElement = element
+    this.container.append(element)
+    if (problem.refused) {
+      this.hideKeyNotice(false)
+      // No request for a tile that would be refused as well
+      this.baseTiles.setOptions({ has: () => false })
+    } else {
+      this.container.setAttribute('data-dzmap-key-notice', '')
+      this.container.style.setProperty('--dzmap-key-notice-height', `${element.offsetHeight}px`)
+    }
+    this.emit('keyproblem', problem)
+  }
+
+  /** Gives the controls their place back. */
+  private hideKeyNotice(remove = true): void {
+    this.container.removeAttribute('data-dzmap-key-notice')
+    this.container.style.removeProperty('--dzmap-key-notice-height')
+    if (!remove) return
+    this.keyElement?.remove()
+    this.keyElement = null
   }
 
   /** The ruler, also without its control: `map.ruler.start()` from your own button. */
@@ -574,6 +618,7 @@ export class DzMap extends Emitter<MapEvents> {
     this.viewport.remove()
     this.controls.setOptions({})
     this.container.querySelector(':scope > .dzmap-controls')?.remove()
+    this.hideKeyNotice()
     this.attribution?.destroy()
     if (this.ownsAttribute) this.container.removeAttribute('data-dzmap')
     this.container.removeAttribute('data-dzmap-ready')
