@@ -3,6 +3,7 @@ import { Controls } from './controls'
 import { Emitter } from './emitter'
 import { strings, type Strings } from './i18n'
 import { geoJsonFeatures, type GeoJson } from './geojson'
+import { checkKey, websiteKey } from './license'
 import { findMap, terrainSize } from './maps'
 import { MapObject, ObjectLayer } from './objects'
 import { Draw } from './draw'
@@ -137,7 +138,7 @@ export class DzMap extends Emitter<MapEvents> {
     const element = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container
     if (!element) throw new Error(`DzMap: no element matches ${String(container)}`)
     this.container = element
-    this.options = options
+    this.options = options.apiKey ? { ...options, apiKey: websiteKey(options.apiKey) } : options
     this.strings = strings(options.locale)
     this.definition = options.tiles ? null : (findMap(options.map ?? 'nasdara') ?? null)
     if (!options.tiles && !this.definition) throw new Error(`DzMap: unknown map "${options.map}"`)
@@ -176,6 +177,7 @@ export class DzMap extends Emitter<MapEvents> {
     this.setPlaceNames(options.placeNames ?? false)
     this.bindInput()
     this.requestRender()
+    if (this.options.apiKey && this.definition) void checkKey(this.options.apiUrl ?? DEFAULT_API_URL, this.options.apiKey)
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -415,7 +417,7 @@ export class DzMap extends Emitter<MapEvents> {
     if (!places || !this.definition) return
     const abort = new AbortController()
     this.placeAbort = abort
-    fetchPlaceNames(this.options.apiUrl ?? DEFAULT_API_URL, this.definition.id, abort.signal)
+    fetchPlaceNames(this.options.apiUrl ?? DEFAULT_API_URL, this.definition.id, abort.signal, this.options.apiKey)
       .then((response) => {
         if (!abort.signal.aborted) this.placeLayer.setFeatures(placeFeatures(response.places, response.thresholds))
       })

@@ -1,7 +1,7 @@
 # @dzbot/map
 
 Interactive DayZ maps for any website — Chernarus, Livonia, Sakhal and Nasdara — with markers, zones, routes,
-GeoJSON, a ruler with sprint time, circles, search and your own layers. Free, no API key.
+GeoJSON, a ruler with sprint time, circles, search and your own layers. Free.
 
 ```bash
 npm install @dzbot/map
@@ -21,6 +21,9 @@ Or without a build step:
 <div data-dzmap="chernarus" data-place-names style="height: 450px"></div>
 <script src="https://map.dzbot.de/sdk/v1/dzmap.js"></script>
 ```
+
+Get your free key at **https://dzbot.de/account/keys** and pass it as `apiKey` (`data-key` on a script-tag map). Maps work
+without one until 1 March 2027; get yours by then.
 
 Documentation, live examples and the embed builder: **https://developers.dzbot.de/map/**
 

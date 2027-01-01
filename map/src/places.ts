@@ -1,3 +1,4 @@
+import { readLicense } from './license'
 import type { PlaceName } from './types'
 import type { PlaceFeature } from './vector'
 
@@ -43,8 +44,9 @@ export function placeFeatures(places: readonly PlaceName[], thresholds: Threshol
     })
 }
 
-export async function fetchPlaceNames(apiUrl: string, mapId: string, signal?: AbortSignal): Promise<PlaceNamesResponse> {
-  const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/public/map/${encodeURIComponent(mapId)}/places`, { signal })
+export async function fetchPlaceNames(apiUrl: string, mapId: string, signal?: AbortSignal, apiKey?: string): Promise<PlaceNamesResponse> {
+  const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/public/map/${encodeURIComponent(mapId)}/places${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`, { signal })
   if (!response.ok) throw new Error(`Place names for ${mapId}: HTTP ${response.status}`)
+  readLicense(response)
   return (await response.json()) as PlaceNamesResponse
 }

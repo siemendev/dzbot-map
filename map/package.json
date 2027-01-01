@@ -1,6 +1,6 @@
 {
   "name": "@dzbot/map",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Interactive DayZ maps for any website: tiles, layers, pan and zoom, free to use.",
   "license": "MIT",
   "type": "module",

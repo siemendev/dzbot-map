@@ -15,7 +15,7 @@ declare global {
 /**
  * Turns every `<div data-dzmap="chernarus">` below `root` into a map. Options come from attributes:
  * `data-center="x,z"`, `data-zoom`, `data-place-names`, `data-controls="zoom,fullscreen,placeNames,tileType"`,
- * `data-pins="x,z,label;x,z,label"`, `data-geojson="url"`, `data-locale`. The map is at `element.dzmap`, and the
+ * `data-pins="x,z,label;x,z,label"`, `data-geojson="url"`, `data-locale`, `data-key`. The map is at `element.dzmap`, and the
  * element fires `dzmap:ready` once it exists.
  */
 export function init(root: ParentNode = document): DzMap[] {
@@ -32,6 +32,7 @@ export function init(root: ParentNode = document): DzMap[] {
       placeNames: data.placeNames !== undefined && data.placeNames !== 'false',
       controls: parseControls(data.controls ?? null, { zoom: true, fullscreen: true }),
       locale: (data.locale as Locale | undefined) ?? (document.documentElement.lang?.startsWith('de') ? 'de' : 'en'),
+      apiKey: data.key || undefined,
     }
     const map = new DzMap(element, options)
     for (const pin of (data.pins ?? '').split(';').map(parsePin)) if (pin) map.addPin(pin.at, { label: pin.label })

@@ -134,6 +134,8 @@ export interface DzMapOptions {
   cursor?: string
   doubleClickZoom?: boolean
   keyboard?: boolean
+  /** Your free key from https://dzbot.de/account/keys, the one for websites. */
+  apiKey?: string
   /** Base URL of the dzbot API that serves place names. */
   apiUrl?: string
 }

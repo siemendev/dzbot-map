@@ -1,4 +1,5 @@
 import { DzMap } from './DzMap'
+import { websiteKey } from './license'
 import type { ControlsOptions, DzMapOptions, Locale, WorldPoint } from './types'
 
 const CONTROL_NAMES = ['zoom', 'fullscreen', 'placeNames', 'tileType'] as const
@@ -34,11 +35,12 @@ export interface EmbedOptions {
   data?: string
   fit: boolean
   locale?: Locale
+  apiKey?: string
 }
 
 const DEFAULT_CONTROLS: ControlsOptions = { zoom: true, fullscreen: true, placeNames: true }
 
-/** Reads the embed's URL parameters: `map`, `x`, `z`, `zoom`, `names`, `controls`, `pin` (repeatable), `data`, `fit`, `lang`. */
+/** Reads the embed's URL parameters: `map`, `x`, `z`, `zoom`, `names`, `controls`, `pin` (repeatable), `data`, `fit`, `lang`, `key`. */
 export function parseEmbed(search: string): EmbedOptions {
   const params = new URLSearchParams(search)
   const x = coordinate(params.get('x'))
@@ -55,6 +57,7 @@ export function parseEmbed(search: string): EmbedOptions {
     data: params.get('data') ?? undefined,
     fit: params.get('fit') === '1',
     locale: lang === 'de' || lang === 'en' ? lang : undefined,
+    apiKey: params.get('key') || undefined,
   }
 }
 
@@ -77,6 +80,7 @@ export function embedUrl(options: Partial<EmbedOptions>, base = 'https://map.dzb
   if (options.data) params.set('data', options.data)
   if (options.fit) params.set('fit', '1')
   if (options.locale) params.set('lang', options.locale)
+  if (options.apiKey) params.set('key', websiteKey(options.apiKey))
   return `${base}?${params.toString()}`
 }
 
@@ -92,6 +96,7 @@ export function mountEmbed(element: HTMLElement, search: string, defaults: Parti
     placeNames: options.placeNames,
     controls: options.controls,
     locale: options.locale ?? (navigator.language?.startsWith('de') ? 'de' : 'en'),
+    apiKey: options.apiKey,
   })
   for (const pin of options.pins) map.addPin(pin.at, { label: pin.label })
   if (fitToContent && !options.data) map.fitBounds(options.pins.map((pin) => pin.at), { maxZoom: 6 })
