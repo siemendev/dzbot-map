@@ -4,10 +4,11 @@ import { MAPS } from './maps'
 // and from when it stops; both reach every version of the SDK through its answers, no date is written down here.
 
 const KEY_PAGE = 'https://dzbot.de/account/keys?area=map'
-const WHOLE_KEY = /^(dzl_[0-9a-f]{16})_[0-9a-f]{40}$/
+// The short key for websites, and behind it the secret
+const PRIVATE_KEY = /^\s*dzl_[0-9a-f]+_/i
 const REFUSAL = /^map_key_/
 
-export type KeyStatus = 'valid' | 'missing' | 'unknown' | 'not_accepted' | 'outdated' | 'blocked'
+export type KeyStatus = 'valid' | 'missing' | 'unknown' | 'not_accepted' | 'outdated' | 'blocked' | 'private_key'
 
 /** What the map has to tell about its key: a reminder above it, or that it does not show without one. */
 export interface KeyProblem {
@@ -57,12 +58,12 @@ function link(url: unknown): string {
   return typeof url === 'string' && url.startsWith('https://') ? url : KEY_PAGE
 }
 
-/** The part of a key that may stand in a website. The rest is a secret and never leaves the page. */
-export function websiteKey(key: string): string {
-  const publicPart = WHOLE_KEY.exec(key)?.[1]
-  if (!publicPart) return key
-  warn(`your whole key is in this page, where everybody can read it. Use ${publicPart} here and make a new key at ${KEY_PAGE}`)
-  return publicPart
+/** The problem with a key that is a secret and must not stand in a website; null for every other. Never sent anywhere. */
+export function privateKeyProblem(key: string): KeyProblem | null {
+  if (!PRIVATE_KEY.test(key)) return null
+  const message = 'This is your private key, which everybody can read in this page. Use the short key for websites, and make a new private one.'
+  warn(`${message} ${KEY_PAGE}`)
+  return { status: 'private_key', refused: true, message, url: KEY_PAGE }
 }
 
 /** Reads from an answer of the map service whether the map terms still have to be accepted. */

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { embedUrl, parseEmbed } from '../src/embed'
-import { checkKey, needsKey, readRefusal, resetLicense, setOwnSite, websiteKey } from '../src/license'
+import { checkKey, needsKey, privateKeyProblem, readRefusal, resetLicense, setOwnSite } from '../src/license'
 import { MAPS } from '../src/maps'
 import { fetchPlaceNames } from '../src/places'
 
@@ -25,12 +25,12 @@ afterEach(() => {
 
 const answer = (body: unknown, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { headers })
 
-it('keeps the secret part of a key in the page and says so', () => {
-  expect(websiteKey(WHOLE)).toBe(PUBLIC)
+it('rejects a private key without repeating it', () => {
+  expect(privateKeyProblem(WHOLE)).toMatchObject({ status: 'private_key', refused: true })
+  expect(privateKeyProblem(` ${WHOLE.slice(0, -5)}`)).not.toBeNull()
   expect(warnings).toHaveLength(1)
-  expect(warnings[0]).not.toContain('aaaa')
-  expect(websiteKey(PUBLIC)).toBe(PUBLIC)
-  expect(warnings).toHaveLength(1)
+  expect(warnings[0]).not.toContain(PUBLIC)
+  expect(privateKeyProblem(PUBLIC)).toBeNull()
 })
 
 it('sends the key along and repeats the deadline once', async () => {
@@ -94,6 +94,7 @@ it('asks for no key on dzbot and for none on tiles of somebody else', () => {
   expect(needsKey(ours)).toBe(false)
 })
 
-it('carries the key through an embed URL, without its secret part', () => {
-  expect(parseEmbed(new URL(embedUrl({ map: 'sakhal', apiKey: WHOLE })).search).apiKey).toBe(PUBLIC)
+it('carries the key for websites through an embed URL and refuses a private one', () => {
+  expect(parseEmbed(new URL(embedUrl({ map: 'sakhal', apiKey: PUBLIC })).search).apiKey).toBe(PUBLIC)
+  expect(() => embedUrl({ map: 'sakhal', apiKey: WHOLE })).toThrow('private key')
 })

@@ -1,5 +1,5 @@
 import { DzMap } from './DzMap'
-import { setOwnSite, websiteKey } from './license'
+import { privateKeyProblem, setOwnSite } from './license'
 import type { ControlsOptions, DzMapOptions, Locale, WorldPoint } from './types'
 
 const CONTROL_NAMES = ['zoom', 'fullscreen', 'placeNames', 'tileType'] as const
@@ -61,7 +61,7 @@ export function parseEmbed(search: string): EmbedOptions {
   }
 }
 
-/** Builds the embed URL for a set of options; the inverse of `parseEmbed`. */
+/** Builds the embed URL for a set of options; the inverse of `parseEmbed`. Throws on a private key. */
 export function embedUrl(options: Partial<EmbedOptions>, base = 'https://map.dzbot.de/embed'): string {
   const params = new URLSearchParams()
   params.set('map', options.map ?? 'nasdara')
@@ -80,7 +80,11 @@ export function embedUrl(options: Partial<EmbedOptions>, base = 'https://map.dzb
   if (options.data) params.set('data', options.data)
   if (options.fit) params.set('fit', '1')
   if (options.locale) params.set('lang', options.locale)
-  if (options.apiKey) params.set('key', websiteKey(options.apiKey))
+  if (options.apiKey) {
+    const rejected = privateKeyProblem(options.apiKey)
+    if (rejected) throw new Error(`DzMap: ${rejected.message}`)
+    params.set('key', options.apiKey)
+  }
   return `${base}?${params.toString()}`
 }
 

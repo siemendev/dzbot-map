@@ -4,7 +4,7 @@ import { Emitter } from './emitter'
 import { strings, type Strings } from './i18n'
 import { geoJsonFeatures, type GeoJson } from './geojson'
 import { keyNotice } from './keyNotice'
-import { checkKey, needsKey, websiteKey, type KeyProblem } from './license'
+import { checkKey, needsKey, privateKeyProblem, type KeyProblem } from './license'
 import { findMap, terrainSize } from './maps'
 import { MapObject, ObjectLayer } from './objects'
 import { Draw } from './draw'
@@ -117,6 +117,7 @@ export class DzMap extends Emitter<MapEvents> {
   private destroyed = false
   private cleanups: Array<() => void> = []
   private placeAbort: AbortController | null = null
+  private readonly rejectedKey: KeyProblem | null
   private keyProblem: KeyProblem | null = null
   private keyElement: HTMLElement | null = null
   private keyChecked = false
@@ -143,7 +144,8 @@ export class DzMap extends Emitter<MapEvents> {
     const element = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container
     if (!element) throw new Error(`DzMap: no element matches ${String(container)}`)
     this.container = element
-    this.options = options.apiKey ? { ...options, apiKey: websiteKey(options.apiKey) } : options
+    this.rejectedKey = options.apiKey ? privateKeyProblem(options.apiKey) : null
+    this.options = this.rejectedKey ? { ...options, apiKey: undefined } : options
     this.strings = strings(options.locale)
     this.definition = options.tiles ? null : (findMap(options.map ?? 'nasdara') ?? null)
     if (!options.tiles && !this.definition) throw new Error(`DzMap: unknown map "${options.map}"`)
@@ -437,6 +439,10 @@ export class DzMap extends Emitter<MapEvents> {
   private checkKey(): void {
     if (this.keyChecked || (this.options as { [NESTED]?: boolean })[NESTED] || !needsKey(this.source.url)) return
     this.keyChecked = true
+    if (this.rejectedKey) {
+      this.showKeyProblem(this.rejectedKey)
+      return
+    }
     this.cleanups.push(onTileRefusal((problem) => this.showKeyProblem(problem)))
     void checkKey(this.options.apiUrl ?? DEFAULT_API_URL, this.options.apiKey).then((problem) => {
       if (problem) this.showKeyProblem(problem)

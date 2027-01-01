@@ -2,7 +2,7 @@ import { format, type Strings } from './i18n'
 import type { KeyProblem } from './license'
 import type { Locale } from './types'
 
-const KNOWN = ['missing', 'unknown', 'not_accepted', 'outdated', 'blocked'] as const
+const KNOWN = ['missing', 'unknown', 'not_accepted', 'outdated', 'blocked', 'private_key'] as const
 
 function reason(problem: KeyProblem, strings: Strings): string {
   const status = KNOWN.find((known) => known === problem.status)

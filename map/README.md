@@ -23,7 +23,8 @@ Or without a build step:
 ```
 
 Get your free key at **https://dzbot.de/account/keys** and pass it as `apiKey` (`data-key` on a script-tag map). Maps work
-without one until 1 March 2027; from 1 February they remind visitors of a missing key. The `keyproblem` event tells your
+without one until 1 March 2027; from 1 February they remind visitors of a missing key. The SDK rejects your private key,
+the long one: everybody can read it in a website. The `keyproblem` event tells your
 page.
 
 Documentation, live examples and the embed builder: **https://developers.dzbot.de/map/**
